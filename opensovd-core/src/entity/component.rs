@@ -11,6 +11,7 @@ use crate::bulkdata::BulkDataProvider;
 use crate::data::DataProvider;
 use crate::entity::EntityRef;
 use crate::log::LogProvider;
+use crate::status::StatusProvider;
 use crate::updates::FromRequest;
 use crate::{ToModel, UpdateDescriptor, UpdateProvider, Updates};
 
@@ -25,6 +26,7 @@ pub struct Component {
     bulkdata_provider: Option<Arc<dyn BulkDataProvider>>,
     log_provider: Option<Arc<dyn LogProvider>>,
     update_provider: Option<Updates>,
+    status_provider: Option<Arc<dyn StatusProvider>>,
 }
 
 impl fmt::Debug for Component {
@@ -46,6 +48,10 @@ impl fmt::Debug for Component {
                 "update_provider",
                 &self.update_provider.as_ref().map(|_| "..."),
             )
+            .field(
+                "status_provider",
+                &self.status_provider.as_ref().map(|_| "..."),
+            )
             .finish()
     }
 }
@@ -64,6 +70,7 @@ impl Component {
             bulkdata_provider: None,
             log_provider: None,
             update_provider: None,
+            status_provider: None,
         }
     }
 
@@ -102,7 +109,6 @@ impl Component {
         self.log_provider = Some(Arc::new(provider));
         self
     }
-
     #[must_use]
     pub fn with_update_provider<
         UpdateModel: UpdateDescriptor + FromRequest + 'static,
@@ -115,6 +121,12 @@ impl Component {
         self.update_provider = Some(Updates::new::<UpdateModel, FeedbackModel, FeedbackImpl>(
             provider,
         ));
+        self
+    }
+
+    #[must_use]
+    pub fn with_status_provider(mut self, provider: impl StatusProvider) -> Self {
+        self.status_provider = Some(Arc::new(provider));
         self
     }
 
@@ -169,6 +181,11 @@ impl Component {
     #[must_use]
     pub fn updates(&self) -> Option<Updates> {
         self.update_provider.clone()
+    }
+
+    #[must_use]
+    pub fn status_provider(&self) -> Option<Arc<dyn StatusProvider>> {
+        self.status_provider.clone()
     }
 
     #[must_use]
